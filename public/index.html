@@ -25,6 +25,7 @@
   details p { margin: .75rem 0; }
   #preview { max-width: 100%; }
   input { font: inherit; width: 5em; padding: .3rem; }
+  input.text { width: 11em; }
   code { overflow-wrap: anywhere; user-select: all; }
 </style>
 </head>
@@ -39,10 +40,12 @@
 </nav>
 <p>Embed a surprise cat: <code id="embed">/cat.gif</code></p>
 <details>
-  <summary>Make one for a forum signature</summary>
+  <summary>Make your own: forum signatures and captions</summary>
   <p>Fits within <input id="w" type="number" min="1" max="9999" value="500" aria-label="Width"> ×
     <input id="h" type="number" min="1" max="9999" value="100" aria-label="Height"> pixels
     and <input id="k" type="number" min="1" max="99999" placeholder="any" aria-label="Largest file size in KB"> KB</p>
+  <p>Text, if you like: <input id="top" class="text" maxlength="80" placeholder="top" aria-label="Top text">
+    <input id="bottom" class="text" maxlength="80" placeholder="bottom" aria-label="Bottom text"></p>
   <p><code id="bbcode"></code></p>
   <p><code id="html"></code></p>
   <p>If the site refuses GIFs, try <code id="png"></code></p>
@@ -96,20 +99,24 @@ $('copy').onclick = async () => {
 };
 
 let typing;
+// 'so fluffy' -> 'so_fluffy', the way cats.js reads it
+const words = s => encodeURIComponent(s.trim().replace(/_/g, '__').replace(/\s+/g, '_')) || '_';
 function signature() {
   const w = parseInt($('w').value), h = parseInt($('h').value), k = parseInt($('k').value);
   const size = `${w}x${h}${k > 0 && k < 100000 ? `-${k}k` : ''}`;
   if (!(w > 0 && h > 0 && w < 10000 && h < 10000)) return;
-  const src = `${location.origin}/${size}.gif`;
+  const top = $('top').value.trim(), bottom = $('bottom').value.trim();
+  const path = `${location.origin}/${size}` + (top ? `/${words(top)}/${words(bottom)}` : bottom ? `/${words(bottom)}` : '');
+  const src = `${path}.gif`;
   $('bbcode').textContent = `[img]${src}[/img]`;
   $('html').textContent = `<img src="${src}">`;
-  $('png').textContent = `[img]${location.origin}/${size}.png[/img]`;
+  $('png').textContent = `[img]${path}.png[/img]`;
   clearTimeout(typing);
-  typing = setTimeout(() => { $('preview').src = src; }, 400);
+  typing = setTimeout(() => { $('preview').src = src; }, 600);
 }
 $('preview').onload = () => { $('preview').hidden = false; $('toosmall').hidden = true; };
 $('preview').onerror = () => { $('preview').hidden = true; $('toosmall').hidden = false; };
-$('w').oninput = $('h').oninput = $('k').oninput = signature;
+$('w').oninput = $('h').oninput = $('k').oninput = $('top').oninput = $('bottom').oninput = signature;
 document.querySelector('details').addEventListener('toggle', e => { if (e.target.open) signature(); });
 
 (async () => {

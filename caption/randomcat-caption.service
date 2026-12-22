@@ -1,0 +1,22 @@
+[Unit]
+Description=Draws text on cat GIFs for nginx
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /srv/randomcat/caption/caption.py
+Restart=on-failure
+DynamicUser=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+Nice=10
+MemoryMax=200M
+TasksMax=40
+
+[Install]
+WantedBy=multi-user.target
