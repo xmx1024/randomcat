@@ -33,4 +33,4 @@ package) and njs (`libnginx-mod-http-js`). `build.py` needs `gifsicle`.
 ## Image credits
 
 The GIFs belong to their authors and keep their own licenses, listed in [`credits.json`](credits.json).
-The site also serves resized copies of them.
+Many are short clips cut from longer videos, and the site also serves resized copies.
