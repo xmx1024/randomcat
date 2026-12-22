@@ -1,11 +1,54 @@
 #!/usr/bin/env python3
-"""Write public/cats.json: every GIF in gifs/, with its credit from credits.json if it has one."""
+"""Prepare the site from gifs/ and credits.json. Needs gifsicle.
+
+public/cats.json  every GIF with its credit, for the page
+sized/HEIGHT/     smaller copies of each GIF, for /WIDTHxHEIGHT.gif
+sizes.js          the dimensions of every copy, for cats.js
+"""
 import json
+import os
+import struct
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+HEIGHTS = [30, 40, 50, 60, 75, 90, 100, 120, 150, 200, 250, 300]
 
 root = Path(__file__).resolve().parent
 credits = json.loads((root / "credits.json").read_text())
-names = sorted(p.name for p in (root / "gifs").iterdir() if p.suffix.lower() == ".gif" and p.name[0] != ".")
-cats = [{"name": n, **credits.get(n, {})} for n in names]
+gifs = sorted(p for p in (root / "gifs").iterdir() if p.suffix.lower() == ".gif" and p.name[0] != ".")
+
+
+def dimensions(path):
+    with path.open("rb") as f:
+        return struct.unpack("<HH", f.read(10)[6:])
+
+
+def shrink(job):
+    src, height = job
+    out = root / "sized" / str(height) / src.name
+    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(".tmp")
+        subprocess.run(["gifsicle", "-w", "-U", "--resize-fit", f"_x{height}", "--resize-method", "mix",
+                        "--resize-colors", "256", "--lossy=40", "-O3", str(src), "-o", str(tmp)], check=True)
+        tmp.replace(out)
+    return out
+
+
+jobs = [(g, h) for g in gifs for h in HEIGHTS if h < dimensions(g)[1]]
+with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
+    made = set(pool.map(shrink, jobs))
+for old in (root / "sized").glob("*/*"):
+    if old not in made:
+        old.unlink()  # its original is gone from gifs/
+
+sizes = []
+for g in gifs:
+    copies = [p for p in made if p.name == g.name] + [g]
+    sizes.append(sorted(([*dimensions(p), str(p.relative_to(root))] for p in copies), reverse=True))
+(root / "sizes.js").write_text("export default " + json.dumps(sizes) + ";\n")
+
+cats = [{"name": g.name, **credits.get(g.name, {})} for g in gifs]
 (root / "public/cats.json").write_text(json.dumps(cats, ensure_ascii=False, indent=1) + "\n")
-print(len(cats), "cats")
+print(len(cats), "cats,", len(made), "smaller copies")

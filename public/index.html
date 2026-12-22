@@ -21,6 +21,10 @@
   #next { background: var(--accent); color: #17151a; font-weight: 600; }
   small { opacity: .75; }
   small a { color: inherit; }
+  summary { cursor: pointer; }
+  details p { margin: .75rem 0; }
+  #preview { max-width: 100%; }
+  input { font: inherit; width: 5em; padding: .3rem; }
   code { overflow-wrap: anywhere; user-select: all; }
 </style>
 </head>
@@ -34,6 +38,16 @@
   <button id="copy">Copy link</button>
 </nav>
 <p>Embed a surprise cat: <code id="embed">/cat.gif</code></p>
+<details>
+  <summary>Make one for a forum signature</summary>
+  <p>Fits within <input id="w" type="number" min="1" max="9999" value="500" aria-label="Width"> ×
+    <input id="h" type="number" min="1" max="9999" value="100" aria-label="Height"> pixels</p>
+  <p><code id="bbcode"></code></p>
+  <p><code id="html"></code></p>
+  <p>If the site refuses GIFs, try <code id="png"></code></p>
+  <img id="preview" alt="Preview: a random cat at this size">
+  <p id="toosmall" hidden>No cat is that small. Try at least 60 × 30.</p>
+</details>
 <small>Press space for another</small>
 <script>
 const $ = id => document.getElementById(id);
@@ -71,7 +85,7 @@ function another() {
 
 $('next').onclick = $('cat').onclick = another;
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && !e.repeat && !e.target.closest('a, button')) { e.preventDefault(); another(); }
+  if (e.code === 'Space' && !e.repeat && !e.target.closest('a, button, input, summary')) { e.preventDefault(); another(); }
 });
 $('copy').onclick = async () => {
   if (!current) return;
@@ -79,6 +93,22 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; }
   catch { prompt('Link to this cat:', link); }
 };
+
+let typing;
+function signature() {
+  const w = parseInt($('w').value), h = parseInt($('h').value);
+  if (!(w > 0 && h > 0 && w < 10000 && h < 10000)) return;
+  const src = `${location.origin}/${w}x${h}.gif`;
+  $('bbcode').textContent = `[img]${src}[/img]`;
+  $('html').textContent = `<img src="${src}">`;
+  $('png').textContent = `[img]${location.origin}/${w}x${h}?.png[/img]`;
+  clearTimeout(typing);
+  typing = setTimeout(() => { $('preview').src = src; }, 400);
+}
+$('preview').onload = () => { $('preview').hidden = false; $('toosmall').hidden = true; };
+$('preview').onerror = () => { $('preview').hidden = true; $('toosmall').hidden = false; };
+$('w').oninput = $('h').oninput = signature;
+document.querySelector('details').addEventListener('toggle', e => { if (e.target.open) signature(); });
 
 (async () => {
   try {

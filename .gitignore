@@ -2,3 +2,5 @@
 .site.tgz
 .DS_Store
 public/cats.json
+sized/
+sizes.js
