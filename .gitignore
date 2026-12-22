@@ -1,5 +1,5 @@
 .deploy.env
-.site.tgz
+.deploy-rsh
 .DS_Store
 public/cats.json
 sized/

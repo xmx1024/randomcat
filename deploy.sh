@@ -1,11 +1,13 @@
 #!/bin/sh
-# Usage: ./deploy.sh   (put DEPLOY_CMD in .deploy.env: a command that runs "sh -c" style input as root on the server)
+# Build, send only what changed, and reload nginx. See README.md for .deploy.env.
 set -e
 cd "$(dirname "$0")"
 . ./.deploy.env
+export RSYNC_RSH
 python3 build.py
-COPYFILE_DISABLE=1 tar czf .site.tgz public gifs sized cats.js sizes.js nginx.conf
-$DEPLOY_CMD "rm -rf /srv/randomcat.new && mkdir -p /srv/randomcat.new && tar xzf - --no-same-owner -C /srv/randomcat.new &&
-chmod -R a+rX /srv/randomcat.new && rm -rf /srv/randomcat && mv /srv/randomcat.new /srv/randomcat &&
-cp /srv/randomcat/nginx.conf /etc/nginx/sites-enabled/randomcat && nginx -t && systemctl reload nginx" < .site.tgz
-rm .site.tgz
+D=server:/srv/randomcat/
+# GIFs first, and old ones removed last, so the list never names a missing file.
+rsync -rt gifs sized "$D"
+rsync -rt public cats.js sizes.js nginx.conf "$D"
+$RUN "chmod -R a+rX /srv/randomcat && cp /srv/randomcat/nginx.conf /etc/nginx/sites-enabled/randomcat && nginx -t && systemctl reload nginx"
+rsync -rt --delete gifs sized "$D"
