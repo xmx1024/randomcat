@@ -1,0 +1,4 @@
+.deploy.env
+.site.tgz
+.DS_Store
+public/cats.json
