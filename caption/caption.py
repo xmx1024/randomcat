@@ -73,7 +73,7 @@ def caption(src, top, bottom, max_bytes):
     with tempfile.TemporaryDirectory() as tmp:
         text, palette, raw, out = (f"{tmp}/{n}" for n in ("text.png", "palette.png", "raw.gif", "out.gif"))
         overlay.save(text)
-        ffmpeg = ("ffmpeg", "-v", "error", "-y", "-threads", "1", "-i", str(src), "-i", text)
+        ffmpeg = ("ffmpeg", "-v", "error", "-y", "-filter_threads", "1", "-filter_complex_threads", "1", "-threads", "1", "-i", str(src), "-i", text)
         # Two passes, so memory use doesn't grow with the number of frames.
         run(*ffmpeg, "-filter_complex", "[0][1]overlay=format=auto,palettegen=max_colors=255:stats_mode=full", palette)
         run(*ffmpeg, "-i", palette, "-filter_complex",
@@ -116,5 +116,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 256  # the default, 5, makes nginx wait and time out when busy
+
+
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", 8081), Handler).serve_forever()
+    Server(("127.0.0.1", 8081), Handler).serve_forever()
