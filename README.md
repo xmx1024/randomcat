@@ -27,7 +27,8 @@ If a site refuses GIFs, ask for `.png` instead: `/cat.png` or `/500x100.png`. It
 - `/cat.gif`, `/500x100.gif` and `/500x100-200k.gif`: `cats.js`, run inside nginx, finds each cat's largest copy that meets
   the limits, then picks a cat at random. Caching is turned off, and nothing is ever enlarged.
 - Captions: nginx asks `caption/caption.py` (Pillow, ffmpeg, gifsicle) to draw the text on the chosen cat, and caches the result. If that
-  fails or is too busy, you get the cat without text.
+  fails or is too busy, you get the cat without text. `caption/words.py` does the same for web addresses and anything in
+  `caption/blocked.txt`, one word or phrase per line (not included here).
 - `/`: `public/index.html` shuffles the list in `cats.json`, so you see every cat once before any repeats.
 - `/?g=name.gif` opens the page on one cat; `/gifs/name.gif` is the original file, full size.
 

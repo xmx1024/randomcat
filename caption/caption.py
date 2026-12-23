@@ -14,6 +14,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from PIL import Image, ImageDraw, ImageFont
 
+from words import allowed
+
 ROOT = Path("/srv/randomcat")
 MEME = str(ROOT / "caption/Anton-Regular.ttf")
 FALLBACK = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"  # more alphabets
@@ -96,11 +98,14 @@ class Handler(BaseHTTPRequestHandler):
         name = q.get("f", "")
         if not SAFE_FILE.fullmatch(name) or not (ROOT / name).is_file():
             return self.send_error(404)
+        top, bottom = clean(q.get("top", "")), clean(q.get("bottom", ""))
+        if not allowed(top, bottom):
+            return self.send_error(403)  # nginx sends the cat without text for these too
         if not waiting.acquire(blocking=False):
             return self.send_error(503)  # nginx then sends the cat without text
         try:
             with drawing:
-                data = caption(ROOT / name, clean(q.get("top", "")), clean(q.get("bottom", "")), int(q.get("max", 1536000)))
+                data = caption(ROOT / name, top, bottom, int(q.get("max", 1536000)))
         except Exception as e:
             print("failed:", name, type(e).__name__, getattr(e, "stderr", b"") or e, file=sys.stderr, flush=True)
             return self.send_error(500)
