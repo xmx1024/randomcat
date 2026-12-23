@@ -7,6 +7,7 @@
 import sizes from 'sizes.js'; // per cat: [width, height, bytes, path], largest first
 
 const MAX_KB = 1500; // unless the URL asks for another limit
+const CAPTION_KB = 700; // bigger GIFs are slow to draw on
 
 // 'so_fluffy.gif' -> 'so fluffy', and __ -> _
 const words = s => decodeURIComponent(s).replace(/__|_/g, u => u === '_' ? ' ' : '_').trim();
@@ -37,7 +38,7 @@ function serve(r) {
     const m = r.uri.match(/^\/(\d+)x(\d+)(?:-(\d+)k)?/);
     const w = m ? +m[1] : Infinity, h = m ? +m[2] : Infinity;
     const limit = (m && m[3] ? +m[3] : MAX_KB) * 1024;
-    const bytes = captioned ? limit * 0.7 : limit; // text makes the file bigger
+    const bytes = captioned ? Math.min(limit * 0.7, CAPTION_KB * 1024) : limit; // text makes the file bigger
     let fits = sizes
         .map(copies => copies.find(c => c[0] <= w && c[1] <= h && c[2] <= bytes))
         .filter(c => c);

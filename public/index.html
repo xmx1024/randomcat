@@ -4,61 +4,114 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Random Cat</title>
+<meta name="description" content="A random cat GIF on every load. Add your own caption and put it in a forum signature or on any page.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐈</text></svg>">
 <style>
-  :root { color-scheme: light dark; --bg: #f6f2ea; --fg: #26221d; --accent: #e8833a; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #17151a; --fg: #eee8df; } }
-  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
-         justify-content: center; gap: 1.25rem; padding: 1rem; box-sizing: border-box;
-         background: var(--bg); color: var(--fg); font: 1rem/1.4 system-ui, sans-serif; text-align: center; }
-  h1, p { margin: 0; }
-  h1 { font-size: 1.5rem; }
+  @font-face { font-family: Anton; src: url(/anton.ttf); }
+  :root { color-scheme: light dark; --bg: #f6f2ea; --card: #fffdf8; --fg: #26221d; --line: #d9d0c1; --accent: #e8833a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17151a; --card: #211e25; --fg: #eee8df; --line: #413b48; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 44rem; padding: 1.5rem 1rem 3rem; background: var(--bg); color: var(--fg);
+         font: 1rem/1.5 system-ui, sans-serif; }
+  h1, .center { text-align: center; }
+  h1 { margin: 0 0 1rem; font-size: 1.75rem; }
+  h2 { margin: 2.5rem 0 .75rem; font-size: 1.25rem; }
+  a { color: inherit; }
   /* max- only: never upscaled, shrunk just enough to fit the screen */
-  #cat { display: block; max-width: 100%; max-height: 65dvh; border-radius: .5rem; cursor: pointer; }
-  nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
-  button { font: inherit; padding: .6rem 1.1rem; border-radius: 99px; border: 2px solid var(--accent);
+  #stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border-radius: .5rem; overflow: hidden; }
+  #cat { display: block; max-width: 100%; max-height: 50dvh; min-height: 6rem; cursor: pointer; }
+  .words { position: absolute; left: 2%; right: 2%; text-align: center; pointer-events: none; color: #fff;
+           font-family: Anton, Impact, sans-serif; line-height: 1.2; overflow-wrap: anywhere;
+           -webkit-text-stroke: .16em #000; paint-order: stroke fill; }
+  #topwords { top: 2%; }
+  #bottomwords { bottom: 2%; }
+  .credit { margin: .4rem 0 1rem; font-size: .85rem; opacity: .75; min-height: 1.3em; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+  button { font: inherit; padding: .55rem 1.1rem; border-radius: 99px; border: 2px solid var(--accent);
            background: none; color: inherit; cursor: pointer; }
-  #next { background: var(--accent); color: #17151a; font-weight: 600; }
-  small { opacity: .75; }
-  small a { color: inherit; }
-  summary { cursor: pointer; }
-  details p { margin: .75rem 0; }
-  #preview { max-width: 100%; }
-  input { font: inherit; width: 5em; padding: .3rem; }
-  input.text { width: 11em; }
-  code { overflow-wrap: anywhere; user-select: all; }
+  button.main { background: var(--accent); color: #17151a; font-weight: 600; }
+  .card { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); }
+  .card h2 { margin: 0 0 1rem; }
+  label { display: block; font-size: .9rem; }
+  input, select { font: inherit; width: 100%; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .4rem;
+                  background: var(--bg); color: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+  .custom { grid-template-columns: repeat(3, 1fr); }
+  .check { display: flex; gap: .5rem; align-items: center; }
+  .check input { width: auto; }
+  .code { display: grid; grid-template-columns: 1fr auto; gap: .25rem .75rem; align-items: center; margin-top: .9rem; }
+  .code span { grid-column: 1 / -1; font-size: .9rem; }
+  code { font: .9rem/1.4 ui-monospace, monospace; overflow-wrap: anywhere; }
+  .code code { padding: .5rem .6rem; border-radius: .4rem; background: var(--bg); border: 1px solid var(--line); user-select: all; }
+  .code button { padding: .4rem .9rem; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: .5rem .5rem .5rem 0; border-top: 1px solid var(--line); vertical-align: top; }
+  footer { margin-top: 2.5rem; font-size: .85rem; opacity: .75; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>Random Cat</h1>
-<img id="cat" alt="A random cat">
+
+<div id="stage">
+  <img id="cat" alt="A random cat">
+  <div id="topwords" class="words"></div>
+  <div id="bottomwords" class="words"></div>
+</div>
 <noscript><img src="/cat.gif" alt="A random cat"><p>Reload for another cat.</p></noscript>
-<small><a id="credit" hidden></a></small>
-<nav>
-  <button id="next">Another cat</button>
-  <button id="copy">Copy link</button>
-</nav>
-<p>Embed a surprise cat: <code id="embed">/cat.gif</code></p>
-<details>
-  <summary>Make your own: forum signatures and captions</summary>
-  <p>Fits within <input id="w" type="number" min="1" max="9999" value="500" aria-label="Width"> ×
-    <input id="h" type="number" min="1" max="9999" value="100" aria-label="Height"> pixels
-    and <input id="k" type="number" min="1" max="99999" placeholder="any" aria-label="Largest file size in KB"> KB</p>
-  <p>Text, if you like: <input id="top" class="text" maxlength="80" placeholder="top" aria-label="Top text">
-    <input id="bottom" class="text" maxlength="80" placeholder="bottom" aria-label="Bottom text"></p>
-  <p><code id="bbcode"></code></p>
-  <p><code id="html"></code></p>
-  <p>If the site refuses GIFs, try <code id="png"></code></p>
-  <img id="preview" alt="Preview: a random cat at this size">
-  <p id="toosmall" hidden>No cat is that small. Try a bigger size.</p>
-</details>
-<small>Press space for another</small>
+<p class="credit center"><a id="credit" hidden></a></p>
+<div class="row">
+  <button id="next" class="main">Another cat</button>
+  <button id="copy">Copy this GIF's address</button>
+</div>
+
+<section class="card">
+  <h2>Put cats on your page</h2>
+  <div class="grid">
+    <label>Top text <input id="top" maxlength="80" placeholder="optional" autocomplete="off"></label>
+    <label>Bottom text <input id="bottom" maxlength="80" placeholder="optional" autocomplete="off"></label>
+    <label>Size
+      <select id="size">
+        <option value="">Any size</option>
+        <option value="500x100">Forum signature, 500 × 100</option>
+        <option value="150x150">Avatar, 150 × 150</option>
+        <option value="custom">Custom…</option>
+      </select></label>
+  </div>
+  <div class="grid custom" id="custom" hidden>
+    <label>Width (px) <input id="w" type="number" min="1" max="9999" value="400"></label>
+    <label>Height (px) <input id="h" type="number" min="1" max="9999" value="200"></label>
+    <label>Largest file (KB) <input id="k" type="number" min="1" max="99999" placeholder="any"></label>
+  </div>
+  <label class="check"><input id="png" type="checkbox"> The site won't accept a .gif address</label>
+
+  <div class="code"><span>Image address</span><code id="url"></code><button data-copy="url">Copy</button></div>
+  <div class="code"><span>For forums (BBCode)</span><code id="bbcode"></code><button data-copy="bbcode">Copy</button></div>
+  <div class="code"><span>For web pages (HTML)</span><code id="html"></code><button data-copy="html">Copy</button></div>
+  <p style="margin-bottom:0">It shows a different cat each time it loads, with your text on it. <a id="try" target="_blank" rel="noopener">Try it</a></p>
+</section>
+
+<h2 id="how">How the addresses work</h2>
+<p>You can also write them by hand. Every one of these gives a different cat each time.</p>
+<table>
+  <tr><td>Any cat</td><td><code>/cat.gif</code></td></tr>
+  <tr><td>Fits inside a size (width × height)</td><td><code>/500x100.gif</code></td></tr>
+  <tr><td>… and stays under a file size</td><td><code>/500x100-200k.gif</code></td></tr>
+  <tr><td>Text at the bottom</td><td><code>/cat/so_fluffy.gif</code></td></tr>
+  <tr><td>Text at the top and bottom</td><td><code>/cat/monday/no_thanks.gif</code></td></tr>
+  <tr><td>Text only at the top</td><td><code>/cat/monday/_.gif</code></td></tr>
+  <tr><td>Size and text together</td><td><code>/500x100/so_fluffy.gif</code></td></tr>
+</table>
+<p>Use <code>_</code> for a space and <code>__</code> for an underscore. If a site refuses GIFs, end the address in <code>.png</code> instead;
+  the cat still moves. Text can be up to 80 characters each, without emoji.</p>
+
+<footer class="center">Press space for another cat. The GIFs belong to the people credited under them.
+  <a href="https://github.com/xmx1024/randomcat">Source and credits</a></footer>
+
 <script>
 const $ = id => document.getElementById(id);
 const url = cat => '/gifs/' + encodeURIComponent(cat.name);
 let cats = [], bag = [], current;
-
-$('embed').textContent = `<img src="${location.origin}/cat.gif">`;
 
 // Deal every cat once before any repeats, and never the same one twice in a row.
 function refill() {
@@ -76,7 +129,6 @@ function show(cat) {
   $('credit').hidden = !cat.author;
   $('credit').textContent = cat.author ? `By ${cat.author}, ${cat.license}` : '';
   $('credit').href = cat.source || '';
-  $('copy').textContent = 'Copy link';
   if (!bag.length) refill();
   new Image().src = url(bag.at(-1)); // preload the next one
 }
@@ -87,37 +139,54 @@ function another() {
   show(bag.pop());
 }
 
-$('next').onclick = $('cat').onclick = another;
-document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && !e.repeat && !e.target.closest('a, button, input, summary')) { e.preventDefault(); another(); }
-});
-$('copy').onclick = async () => {
-  if (!current) return;
-  const link = `${location.origin}/?g=${encodeURIComponent(current.name)}`;
-  try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; }
-  catch { prompt('Link to this cat:', link); }
-};
-
-let typing;
-// 'so fluffy' -> 'so_fluffy', the way cats.js reads it
-const words = s => encodeURIComponent(s.trim().replace(/_/g, '__').replace(/\s+/g, '_')) || '_';
-function signature() {
-  const w = parseInt($('w').value), h = parseInt($('h').value), k = parseInt($('k').value);
-  const size = `${w}x${h}${k > 0 && k < 100000 ? `-${k}k` : ''}`;
-  if (!(w > 0 && h > 0 && w < 10000 && h < 10000)) return;
-  const top = $('top').value.trim(), bottom = $('bottom').value.trim();
-  const path = `${location.origin}/${size}` + (top ? `/${words(top)}/${words(bottom)}` : bottom ? `/${words(bottom)}` : '');
-  const src = `${path}.gif`;
-  $('bbcode').textContent = `[img]${src}[/img]`;
-  $('html').textContent = `<img src="${src}">`;
-  $('png').textContent = `[img]${path}.png[/img]`;
-  clearTimeout(typing);
-  typing = setTimeout(() => { $('preview').src = src; }, 600);
+// Preview the text on the cat, sized the way caption.py does it: at most two lines.
+function preview() {
+  for (const [input, box] of [['top', 'topwords'], ['bottom', 'bottomwords']]) {
+    const el = $(box);
+    el.textContent = $(input).value.trim();
+    let px = Math.max(10, Math.min($('cat').clientHeight / 5, 72));
+    do el.style.fontSize = px + 'px'; while (el.scrollHeight > px * 2.5 && --px > 7);
+  }
 }
-$('preview').onload = () => { $('preview').hidden = false; $('toosmall').hidden = true; };
-$('preview').onerror = () => { $('preview').hidden = true; $('toosmall').hidden = false; };
-$('w').oninput = $('h').oninput = $('k').oninput = $('top').oninput = $('bottom').oninput = signature;
-document.querySelector('details').addEventListener('toggle', e => { if (e.target.open) signature(); });
+
+// 'so fluffy' -> 'so_fluffy', the way cats.js reads it
+const words = s => encodeURIComponent(s.replace(/_/g, '__').replace(/\s+/g, '_')) || '_';
+
+function address() {
+  const pick = $('size').value;
+  $('custom').hidden = pick !== 'custom';
+  let size = pick || 'cat';
+  if (pick === 'custom') {
+    const [w, h, k] = ['w', 'h', 'k'].map(id => parseInt($(id).value));
+    if (!(w > 0 && h > 0 && w < 10000 && h < 10000)) return;
+    size = `${w}x${h}` + (k > 0 && k < 100000 ? `-${k}k` : '');
+  }
+  const top = $('top').value.trim(), bottom = $('bottom').value.trim();
+  const text = top ? `/${words(top)}/${words(bottom)}` : bottom ? `/${words(bottom)}` : '';
+  const src = `${location.origin}/${size}${text}.${$('png').checked ? 'png' : 'gif'}`;
+  $('url').textContent = $('try').href = src;
+  $('bbcode').textContent = `[img]${src}[/img]`;
+  $('html').textContent = `<img src="${src}" alt="A random cat">`;
+}
+
+async function copy(button, text) {
+  const label = button.textContent;
+  try { await navigator.clipboard.writeText(text); } catch { prompt('Copy this:', text); return; }
+  button.textContent = 'Copied';
+  setTimeout(() => { button.textContent = label; }, 1500);
+}
+
+$('next').onclick = $('cat').onclick = another;
+$('cat').onload = preview;
+addEventListener('resize', preview);
+document.fonts.load('20px Anton').then(preview, () => {});
+for (const id of ['top', 'bottom', 'size', 'w', 'h', 'k', 'png']) $(id).addEventListener('input', () => { address(); preview(); });
+for (const b of document.querySelectorAll('[data-copy]')) b.onclick = () => copy(b, $(b.dataset.copy).textContent);
+$('copy').onclick = () => current && copy($('copy'), location.origin + url(current));
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat && !e.target.closest('a, button, input, select')) { e.preventDefault(); another(); }
+});
+address();
 
 (async () => {
   try {

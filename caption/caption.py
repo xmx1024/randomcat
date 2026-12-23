@@ -20,8 +20,8 @@ FALLBACK = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"  # more alphab
 MAX_CHARS = 80
 SAFE_FILE = re.compile(r"(gifs|sized/(light|\d+))/[A-Za-z0-9][A-Za-z0-9_-]*\.gif")
 
-one_at_a_time = threading.Semaphore(1)
-waiting = threading.BoundedSemaphore(8)
+drawing = threading.Semaphore(3)
+waiting = threading.BoundedSemaphore(24)
 
 
 def clean(text):
@@ -77,14 +77,16 @@ def caption(src, top, bottom, max_bytes):
         # Two passes, so memory use doesn't grow with the number of frames.
         run(*ffmpeg, "-filter_complex", "[0][1]overlay=format=auto,palettegen=max_colors=255:stats_mode=full", palette)
         run(*ffmpeg, "-i", palette, "-filter_complex",
-            "[0][1]overlay=format=auto[x];[x][2]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+            "[0][1]overlay=format=auto[x];[x][2]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
             "-fps_mode", "passthrough", "-loop", "0", raw)
+        data = Path(raw).read_bytes()
+        # Squeezing takes far longer than drawing, so only do it when there's a limit to meet.
         for lossy, scale in ((60, 1), (120, 1), (120, .8), (150, .6), (200, .45)):
+            if len(data) <= max_bytes:
+                break
             resize = () if scale == 1 else ("-U", "--scale", str(scale), "--resize-method", "mix")
             run("gifsicle", "-w", *resize, "-O3", f"--lossy={lossy}", raw, "-o", out)
             data = Path(out).read_bytes()
-            if len(data) <= max_bytes:
-                break
         return data
 
 
@@ -97,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         if not waiting.acquire(blocking=False):
             return self.send_error(503)  # nginx then sends the cat without text
         try:
-            with one_at_a_time:
+            with drawing:
                 data = caption(ROOT / name, clean(q.get("top", "")), clean(q.get("bottom", "")), int(q.get("max", 1536000)))
         except Exception as e:
             print("failed:", name, type(e).__name__, getattr(e, "stderr", b"") or e, file=sys.stderr, flush=True)

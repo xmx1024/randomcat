@@ -29,7 +29,7 @@ If a site refuses GIFs, ask for `.png` instead: `/cat.png` or `/500x100.png`. It
 - Captions: nginx asks `caption/caption.py` (Pillow, ffmpeg, gifsicle) to draw the text on the chosen cat, and caches the result. If that
   fails or is too busy, you get the cat without text.
 - `/`: `public/index.html` shuffles the list in `cats.json`, so you see every cat once before any repeats.
-- `/?g=name.gif` links to one cat; `/gifs/name.gif` is the original file, full size.
+- `/?g=name.gif` opens the page on one cat; `/gifs/name.gif` is the original file, full size.
 
 ## Add cats
 
